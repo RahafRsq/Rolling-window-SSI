@@ -27,17 +27,3 @@ def load_panel(path: Path, features: list[str], require_entities: bool) -> pd.Da
     bounds = panel["FUTURE_ROE"].quantile([0.01, 0.99])
     panel["FUTURE_ROE_CLIPPED"] = panel["FUTURE_ROE"].clip(*bounds)
     return panel
-
-
-def synthetic_panel(seed: int = 42) -> pd.DataFrame:
-    # Generate synthetic data independently of the study data.
-    rng = np.random.default_rng(seed)
-    years = np.repeat(np.arange(2012, 2024), 48)
-    values = rng.standard_normal((len(years), len(FEATURES)))
-    driver = np.where(years < 2020, values[:, 0], values[:, 1])
-    panel = pd.DataFrame(values, columns=FEATURES)
-    panel["YEAR"] = years
-    panel["SNL_INSTN_KEY"] = np.tile(np.arange(48), len(years) // 48)
-    panel["FUTURE_ROA"] = 0.8 * driver + rng.normal(0, 0.35, len(years))
-    panel["FUTURE_ROE_CLIPPED"] = 0.6 * driver + rng.normal(0, 0.5, len(years))
-    return panel
