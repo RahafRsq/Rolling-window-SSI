@@ -1,7 +1,8 @@
 import numpy as np
 import pandas as pd
 
-from .stability import MEASURES, compare_importance
+from .modeling import explain_windows
+from .stability import MEASURES, adjust_bh, compare_importance
 
 
 def score_transitions(explanations, year_order=None):
@@ -26,3 +27,42 @@ def add_baselines(scores, metrics):
         ["revalidate", "queue"], default="log",
     )
     scores["ndcg_action"] = np.where(scores["ndcg"].lt(0.90), "revalidate", "log")
+
+
+def lower_tail(reference, observed):
+    reference = np.sort(np.asarray(reference, dtype=float))
+    reference = reference[np.isfinite(reference)]
+    values = np.asarray(observed, dtype=float)
+    counts = np.searchsorted(reference, values, side="right")
+    return np.where(np.isfinite(values) & (len(reference) > 0),
+                    (1 + counts) / (1 + len(reference)), np.nan)
+
+
+def add_q_values(frame, column):
+    valid = frame[column].dropna()
+    frame.loc[valid.index, f"{column}_bh"] = adjust_bh(valid)
+
+
+def calibrate(panel, features, target, width, make_model, observed, count, seed):
+    rng = np.random.default_rng(seed)
+    years = np.sort(panel["YEAR"].unique())
+    null_tables = []
+    for _ in range(count):
+        # Reorder whole cross-sections. YEAR and each row's target stay paired.
+        order = rng.permutation(years)
+        explanations, _ = explain_windows(panel, features, target, width, make_model, order)
+        null_tables.append(score_transitions(explanations, order))
+    reference = pd.concat(null_tables, ignore_index=True)
+    result = observed.copy()
+    for measure in MEASURES:
+        column = f"{measure}_p"
+        result[column] = lower_tail(reference[measure], result[measure])
+        add_q_values(result, column)
+    result["null_transitions"] = reference["js_similarity"].count()
+    for measure in ("js_similarity", "weighted_composite"):
+        p_values = result[f"{measure}_p"]
+        result[f"{measure}_action"] = np.select(
+            [p_values.le(0.05), p_values.le(0.10), p_values.notna()],
+            ["revalidate", "queue", "log"], default="unavailable",
+        )
+    return result
