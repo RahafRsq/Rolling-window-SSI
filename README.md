@@ -1,6 +1,6 @@
 # Rolling-window-SSI
 
-Rolling-window-SSI monitors changes in global SHAP explanations. It compares global SHAP explanations across consecutive retraining cycles and records whether to log the result, queue a documentation refresh, or revalidate immediately.
+Rolling-window-SSI compares global SHAP explanations across consecutive retraining cycles and records whether to log the result, queue a documentation refresh, or revalidate immediately.
 
 ![Rolling retraining, calibration, and decision workflow](figures/monitoring-workflow.png)
 
@@ -43,9 +43,13 @@ Private outputs go to `runs/private/` by default. Git ignores this directory.
 
 ![Agreement and calibrated p-values for the U.S. bank panel](figures/bank-panel-calibration.png)
 
-The workflow diagram above shows how a retraining cycle produces an action and an audit record. The result figure shows explanation agreement and permutation p-values for the asset and equity return targets. It contains aggregate results from the study. The underlying bank records are private.
+The figure shows explanation agreement and permutation p-values from the original bank-panel experiments for asset and equity returns. The underlying bank records are private.
 
-The original bank-panel experiments found one immediate Jensen–Shannon escalation per bank target at the 2022–2023 test-year transition. Those permutation results do not survive retrospective adjustment. In the experiments, accuracy monitoring acted earlier and that gradual drift was often missed.
+The Jensen–Shannon policy escalated once per bank target at the 2022–2023 test-year transition. Neither permutation result survived retrospective adjustment. Accuracy monitoring acted earlier, and the explanation monitor often missed gradual drift in the simulation benchmark.
+
+## Experiment results
+
+The [experiment results index](results/reported/README.md) collects all nine tables and seven figures from the original project. The current code was checked separately with reduced bank-panel and simulation runs. A full rerun has yet to be compared with the original results.
 
 ## Code structure and reproducibility
 
@@ -56,5 +60,35 @@ The original bank-panel experiments found one immediate Jensen–Shannon escalat
 - `ssi/robustness.py` screens highly correlated predictors.
 - `ssi/plots.py` renders run-specific figures.
 - `ssi/__main__.py` provides the command-line interface.
+- `ssi/experiments.py` runs the empirical bank study and the independent simulation benchmark.
+- `ssi/detectors.py` compares input, prediction, and explanation shift across adjacent test years.
+- `ssi/benchmark.py` defines the drift scenarios, staged evaluation, paired comparison, and policy cost model.
+- `ssi/study.py` and `ssi/study_figures.py` save experiment tables and generate study figures.
 
-The runnable release covers the core monitor and selected baselines. The multi-stage benchmark, cost simulations, MLP and interventional-SHAP variants, and input, prediction, and explanation shift detectors are outside the current implementation.
+## Empirical bank study
+
+Pass the private input from outside this repository. This command runs both bank targets and the empirical comparisons.
+
+```powershell
+python -m ssi.experiments bank --input "<local input path>"
+```
+
+- Runs window lengths 3–7 for the primary model and compares calibrated similarity measures, accuracy alerts, fixed thresholds, and the NDCG rule.
+- Compares LightGBM, random forest, an MLP with permutation SHAP, interventional TreeSHAP with a training-only background, and year-demeaned targets at window length five.
+- Checks firm age as a calendar variable and compares smaller and larger banks using the median of average total assets. Produces top-five overlap, feature audits, and agreement between attribution methods.
+- Compares input and explanation shift using held-out entity groups and logistic-regression AUC. Both years are evaluated with the earlier model and its training medians. The prediction comparison uses a two-sample KS statistic. The empirical tests swap year labels within matched banks and adjust p-values across transitions.
+
+See `runs/bank-full/` for window sensitivity, monitor actions and alert burden, a 2022–2023 robustness summary, and per-variant tables and figures. Add `--smoke` for a smaller, deterministic subset of the real panel with fewer reference runs. Its separate output is for checking execution. Use `--targets FUTURE_ROA` to run only the asset-return target.
+
+## Staged drift benchmark
+
+The selection, held-out, and confirmation experiments use simulated panels with known drift timing. The empirical study uses the private bank input.
+
+```powershell
+python -m ssi.experiments benchmark
+python -m ssi.experiments benchmark --stages selection held-out confirmation --smoke
+```
+
+The full run uses disjoint stage seeds, 300 entities, 150 trees, and 20 permutations and splits per replicate. It tests changes in rank, magnitude, driver identity, calendar effects, gradual drift, covariate shifts, and sign changes. Outputs include per-cycle and per-history false alarms, detection within two cycles, alert timing, exact paired confirmation tests, and expected cost across stale-cycle costs with a queue cost of 0.25. The benchmark saves its seed plan and confirmation rule before fitting. A full run is computationally intensive.
+
+The original random seeds and exact simulation coefficients were unavailable when restoring the code. The benchmark records the seeds it uses, defines the simulation coefficients in the source, and allocates the 90 selection runs evenly across five core scenarios. Full reruns can differ from the original results. Git ignores experiment outputs and local dependencies under `runs/`.
