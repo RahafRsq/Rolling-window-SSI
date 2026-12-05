@@ -4,6 +4,8 @@ Rolling-window-SSI monitors how SHAP feature importance changes as bank profitab
 
 ![Monitoring workflow](figures/monitoring-workflow.png)
 
+Each model trains on the previous five feature years and is tested on the next feature year, with profitability measured one year later.
+
 ![Rolling-window training and test-year timing](figures/rolling-window-timing.png)
 
 ## Run locally
