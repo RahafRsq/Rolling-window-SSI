@@ -13,10 +13,8 @@ python -m pip install -r requirements.txt
 python -m ssi --input "<local bank CSV path>"
 ```
 
-For the full bank study, run `python -m ssi.experiments bank --input "<local bank CSV path>"`. For the separate drift benchmark, run `python -m ssi.experiments benchmark`. Both study commands accept `--smoke` for a reduced check.
-
 ## Results
 
 ![Bank-panel calibration results](figures/bank-panel-calibration.png)
 
-The [results index](results/reported/README.md) contains the tables and figures from the original experiments. The current code was validated separately with reduced runs.
+The [results index](results/reported/README.md) contains the tables and figures from the original experiments.
