@@ -4,16 +4,16 @@ This archive collects the model specifications, tables, and figures from the ori
 
 ## Model specification
 
-- [Table 1. Primary predictors](tables/table-01-primary-predictors.png)
-- [Table 2. Learner hyperparameters](tables/table-02-learner-hyperparameters.png)
+- [Table 1. Primary predictors](tables.md#table-1-primary-predictors)
+- [Table 2. Learner hyperparameters](tables.md#table-2-learner-hyperparameters)
 - [Figure 1. Monitoring workflow](../../figures/monitoring-workflow.png)
 - [Figure 2. Timing of the two rolling windows](../../figures/rolling-window-timing.png)
 
 ## Simulation results
 
-- [Table 3. Held-out benchmark](tables/table-03-held-out-benchmark.png)
-- [Table 4. Additional drift scenarios](tables/table-04-additional-drift-scenarios.png)
-- [Table 5. Confirmation benchmark and paired tests](tables/table-05-confirmation-benchmark.png)
+- [Table 3. Held-out benchmark](tables.md#table-3-held-out-benchmark)
+- [Table 4. Additional drift scenarios](tables.md#table-4-additional-drift-scenarios)
+- [Table 5. Confirmation benchmark and paired tests](tables.md#table-5-confirmation-benchmark)
 - [Figure 3. False alarms and two-cycle detection](../../figures/held-out-benchmark.png)
 - [Figure 4. Alert timing across drift scenarios](../../figures/drift-alert-timing.png)
 - [Figure 5. Expected policy cost](../../figures/expected-policy-cost.png)
@@ -24,10 +24,10 @@ Table 5 reports a false-alarm rate of 0.005 per cycle for the Jensen–Shannon p
 
 ## Bank-panel results
 
-- [Table 6. Sensitivity to window length](tables/table-06-bank-window-sensitivity.png)
-- [Table 7. Agreement scores and calibrated p-values](tables/table-07-bank-agreement-and-p-values.png)
-- [Table 8. Alert counts by monitor](tables/table-08-bank-monitor-alerts.png)
-- [Table 9. Robustness at the 2022–2023 transition](tables/table-09-bank-robustness.png)
+- [Table 6. Sensitivity to window length](tables.md#table-6-bank-window-sensitivity)
+- [Table 7. Agreement scores and calibrated p-values](tables.md#table-7-bank-agreement-and-p-values)
+- [Table 8. Alert counts by monitor](tables.md#table-8-bank-monitor-alerts)
+- [Table 9. Robustness at the 2022–2023 transition](tables.md#table-9-bank-robustness)
 - [Figure 6. Agreement scores and permutation p-values](../../figures/bank-panel-calibration.png)
 - [Figure 7. Timing of bank-panel alerts](../../figures/bank-monitor-actions.png)
 
