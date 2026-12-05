@@ -43,14 +43,14 @@ def add_q_values(frame, column):
     frame.loc[valid.index, f"{column}_bh"] = adjust_bh(valid)
 
 
-def calibrate(panel, features, target, width, make_model, observed, count, seed):
+def calibrate(panel, features, target, width, make_model, observed, count, seed, *, explain=explain_windows):
     rng = np.random.default_rng(seed)
     years = np.sort(panel["YEAR"].unique())
     null_tables = []
     for _ in range(count):
         # Reorder whole cross-sections. YEAR and each row's target stay paired.
         order = rng.permutation(years)
-        explanations, _ = explain_windows(panel, features, target, width, make_model, order)
+        explanations, _ = explain(panel, features, target, width, make_model, order)
         null_tables.append(score_transitions(explanations, order))
     reference = pd.concat(null_tables, ignore_index=True)
     result = observed.copy()
@@ -68,7 +68,8 @@ def calibrate(panel, features, target, width, make_model, observed, count, seed)
     return result
 
 
-def split_half(panel, features, target, width, make_model, observed, count, seed):
+def split_half(panel, features, target, width, make_model, observed, count, seed,
+               *, measure="js_similarity"):
     rng = np.random.default_rng(seed)
     ids = panel["SNL_INSTN_KEY"].unique()
     if len(ids) < 4 or pd.isna(ids).any():
@@ -80,13 +81,13 @@ def split_half(panel, features, target, width, make_model, observed, count, seed
         b, _ = explain_windows(panel.loc[~half], features, target, width, make_model)
         a, b = dict(a), dict(b)
         for year in a.keys() & b.keys():
-            within.setdefault(year, []).append(compare_importance(a[year], b[year])["js_similarity"])
+            within.setdefault(year, []).append(compare_importance(a[year], b[year])[measure])
         for row in observed.itertuples():
             start, end = row.previous_year, row.year
             if {start, end} <= a.keys() & b.keys():
                 cross = (
-                    compare_importance(a[start], b[end])["js_similarity"],
-                    compare_importance(b[start], a[end])["js_similarity"],
+                    compare_importance(a[start], b[end])[measure],
+                    compare_importance(b[start], a[end])[measure],
                 )
                 between.setdefault((start, end), []).append(np.mean(cross))
     records = []
