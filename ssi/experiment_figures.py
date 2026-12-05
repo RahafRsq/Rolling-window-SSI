@@ -1,4 +1,4 @@
-"""Render study summaries from run outputs."""
+"""Render experiment summaries from run outputs."""
 
 from .plots import plt
 

@@ -1,4 +1,4 @@
-"""Run the empirical bank study or the independent staged simulation."""
+"""Run bank-panel experiments or the independent staged simulation."""
 
 import argparse
 from functools import partial
@@ -13,11 +13,11 @@ from .data import FEATURES, TARGETS, load_panel
 from .detectors import shift_detectors
 from .modeling import explain_windows, lightgbm_model, mlp_model, random_forest_model, xgboost_model
 from .stability import MEASURES
-from .study import evaluate, output_directory, write_run, write_table
-from .study_figures import bank_action_figure
+from .experiment_runner import evaluate, output_directory, write_run, write_table
+from .experiment_figures import bank_action_figure
 
 
-def bank_study(path, directory, seed, smoke, targets):
+def run_bank_experiments(path, directory, seed, smoke, targets):
     features = [f for f in FEATURES if f != "FIRM_AGE"]
     panel = load_panel(path, FEATURES, True)
     if smoke:
@@ -157,7 +157,7 @@ def transition_summary(scores, target, variant, measure):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    tasks = parser.add_subparsers(dest="study", required=True)
+    tasks = parser.add_subparsers(dest="experiment", required=True)
     bank = tasks.add_parser("bank", help="Run empirical variants on local bank data.")
     bank.add_argument("--input", type=Path, required=True)
     bank.add_argument("--targets", nargs="+", choices=TARGETS, default=list(TARGETS))
@@ -172,19 +172,19 @@ def main():
     repo = Path(__file__).resolve().parents[1]
     if args.seed < 0:
         parser.error("Seed must be nonnegative.")
-    if args.study == "bank":
+    if args.experiment == "bank":
         if args.input.resolve().is_relative_to(repo):
             parser.error("Keep the private input outside the repository.")
         try:
             import lightgbm
         except ImportError:
-            parser.error("Install LightGBM for the full bank study: python -m pip install lightgbm")
-    destination = output_directory(args.output / f"{args.study}-{'smoke' if args.smoke else 'full'}")
-    if args.study == "bank":
-        bank_study(args.input, destination, args.seed, args.smoke, args.targets)
+            parser.error("Install LightGBM for the bank-panel experiments: python -m pip install lightgbm")
+    destination = output_directory(args.output / f"{args.experiment}-{'smoke' if args.smoke else 'full'}")
+    if args.experiment == "bank":
+        run_bank_experiments(args.input, destination, args.seed, args.smoke, args.targets)
     else:
         run_benchmark(destination, list(dict.fromkeys(args.stages)), args.seed, smoke=args.smoke)
-    print(f"Study outputs saved to {destination}")
+    print(f"Experiment outputs saved to {destination}")
 
 
 if __name__ == "__main__":

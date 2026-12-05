@@ -14,7 +14,7 @@ def output_directory(path: Path) -> Path:
     repo = Path(__file__).resolve().parents[1]
     path = path.resolve()
     if path.is_relative_to(repo) and not path.is_relative_to(repo / "runs"):
-        raise ValueError("Inside the repository, write study outputs under runs/.")
+        raise ValueError("Inside the repository, write experiment outputs under runs/.")
     path.mkdir(parents=True, exist_ok=True)
     return path
 

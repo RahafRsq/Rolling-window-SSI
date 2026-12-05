@@ -17,7 +17,7 @@ python -m pip install -r requirements.txt
 python -m ssi --input "<local bank CSV path>"
 ```
 
-For the full bank study, run `python -m ssi.experiments bank --input "<local bank CSV path>"`.
+To run all experiments on the bank data, use `python -m ssi.experiments bank --input "<local bank CSV path>"`.
 
 ## Results
 

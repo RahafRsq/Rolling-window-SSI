@@ -9,8 +9,8 @@ from scipy.stats import binomtest
 
 from .detectors import shift_detectors
 from .modeling import xgboost_model
-from .study import evaluate, write_table
-from .study_figures import benchmark_figures
+from .experiment_runner import evaluate, write_table
+from .experiment_figures import benchmark_figures
 
 CORE = ("none", "rank", "magnitude", "mixed", "calendar")
 EXTRA = [(name, .5) for name in CORE[1:4]] + [
