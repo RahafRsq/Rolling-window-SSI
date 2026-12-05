@@ -19,6 +19,8 @@ python -m ssi --input "<local bank CSV path>"
 
 ## Results
 
+Dark cells show when each method flagged a change or recommended action for the asset and equity return models.
+
 ![Bank-panel monitor actions across test years](figures/bank-monitor-actions.png)
 
 The [results index](results/reported/README.md) contains the tables and figures from the original experiments.
