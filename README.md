@@ -15,6 +15,6 @@ python -m ssi --input "<local bank CSV path>"
 
 ## Results
 
-![Bank-panel calibration results](figures/bank-panel-calibration.png)
+![Bank-panel monitor actions across test years](figures/bank-monitor-actions.png)
 
 The [results index](results/reported/README.md) contains the tables and figures from the original experiments.
