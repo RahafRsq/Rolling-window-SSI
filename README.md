@@ -17,6 +17,8 @@ python -m pip install -r requirements.txt
 python -m ssi --input "<local bank CSV path>"
 ```
 
+For the full bank study, run `python -m ssi.experiments bank --input "<local bank CSV path>"`.
+
 ## Results
 
 Dark cells show when each method flagged a change or recommended action for the asset and equity return models.
