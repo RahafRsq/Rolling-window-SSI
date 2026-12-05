@@ -4,6 +4,8 @@ Rolling-window-SSI monitors how SHAP feature importance changes as bank profitab
 
 ![Monitoring workflow](figures/monitoring-workflow.png)
 
+![Rolling-window training and test-year timing](figures/rolling-window-timing.png)
+
 ## Run locally
 
 Use Python 3.11 or later. Keep the private bank input outside the repository.
