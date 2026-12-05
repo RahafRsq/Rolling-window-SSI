@@ -66,3 +66,64 @@ def calibrate(panel, features, target, width, make_model, observed, count, seed)
             ["revalidate", "queue", "log"], default="unavailable",
         )
     return result
+
+
+def split_half(panel, features, target, width, make_model, observed, count, seed):
+    rng = np.random.default_rng(seed)
+    ids = panel["SNL_INSTN_KEY"].unique()
+    if len(ids) < 4 or pd.isna(ids).any():
+        raise ValueError("Split-half monitoring requires at least four entities and no missing IDs.")
+    within, between = {}, {}
+    for _ in range(count):
+        half = panel["SNL_INSTN_KEY"].isin(rng.permutation(ids)[:len(ids) // 2])
+        a, _ = explain_windows(panel.loc[half], features, target, width, make_model)
+        b, _ = explain_windows(panel.loc[~half], features, target, width, make_model)
+        a, b = dict(a), dict(b)
+        for year in a.keys() & b.keys():
+            within.setdefault(year, []).append(compare_importance(a[year], b[year])["js_similarity"])
+        for row in observed.itertuples():
+            start, end = row.previous_year, row.year
+            if {start, end} <= a.keys() & b.keys():
+                cross = (
+                    compare_importance(a[start], b[end])["js_similarity"],
+                    compare_importance(b[start], a[end])["js_similarity"],
+                )
+                between.setdefault((start, end), []).append(np.mean(cross))
+    records = []
+    for row in observed.itertuples():
+        start, end = row.previous_year, row.year
+        comparisons = np.asarray(between.get((start, end), []))
+        comparisons = comparisons[np.isfinite(comparisons)]
+        value = np.median(comparisons) if comparisons.size else np.nan
+        reference = within.get(start, []) + within.get(end, [])
+        records.append({
+            "year": end, "split_half_similarity": value,
+            "split_half_p": lower_tail(reference, [value])[0],
+            "valid_splits": comparisons.size,
+        })
+    result = pd.DataFrame(records)
+    add_q_values(result, "split_half_p")
+    return result
+
+
+def audit_features(explanations, scores):
+    vectors = dict(explanations)
+    rows = []
+    for transition in scores.itertuples():
+        previous = vectors[transition.previous_year]
+        current = vectors[transition.year]
+        before_rank = previous.rank(ascending=False, method="first").astype(int)
+        after_rank = current.rank(ascending=False, method="first").astype(int)
+        before_share = previous / previous.sum()
+        after_share = current / current.sum()
+        details = pd.DataFrame({
+            "feature": previous.index, "previous_mean_abs_shap": previous,
+            "current_mean_abs_shap": current, "previous_rank": before_rank,
+            "current_rank": after_rank, "rank_change": before_rank - after_rank,
+            "previous_top_five": before_rank.le(5), "current_top_five": after_rank.le(5),
+            "previous_share": before_share, "current_share": after_share,
+            "share_change": after_share - before_share,
+        })
+        details = details.sort_values("share_change", key=lambda values: values.abs(), ascending=False)
+        rows.append(details.assign(previous_year=transition.previous_year, year=transition.year))
+    return pd.concat(rows, ignore_index=True)
